@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+
+faceprints.sqlite
+faceprints.sqlite-shm
+faceprints.sqlite-wal
+faceprints.sqlite.hnsw
+faceprints.hnsw
+faceprints.hnsw.meta
+gym_management.db
+
+# SQLite databases
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.hnsw*
+*.hnsw.meta

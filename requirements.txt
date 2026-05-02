@@ -1,0 +1,11 @@
+requests
+websocket-client
+aiohttp
+websockets
+asyncio
+
+flask
+flask-socketio
+numpy
+hnswlib
+rsid_py

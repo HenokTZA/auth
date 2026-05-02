@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GYM MGMT SYS v2.1</title>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div class="loading-screen">
+        <div>
+            <div>INITIALIZING GYM MANAGEMENT SYSTEM...</div>
+            <div style="margin-top: 10px; text-align: center;">
+                <div class="loading-spinner"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>GYM MANAGEMENT SYSTEM</h1>
+            <p>FACE RECOGNITION ATTENDANCE TRACKING v2.1</p>
+        </div>
+
+        <div class="grid">
+            <!-- Current Mode Panel -->
+            <div class="panel">
+                <h2>CURRENT MODE</h2>
+                <div class="mode-indicator auth" id="modeIndicator">
+                    <div id="modeText">AUTHENTICATION MODE</div>
+                    <div id="modeDetails" style="font-size: 10px; margin-top: 5px; color: #666;">READY FOR FACE SCAN</div>
+                </div>
+                <!-- Note: Simple buttons set the primary camera. Detailed control via Enrollment panel -->
+                <div class="form-row" style="margin-top: 15px;">
+                    <button class="btn btn-success" id="startEnrollBtn" onclick="setMode('enroll', event)">START ENROLLMENT</button>
+                    <button class="btn btn-primary" id="authModeBtn" onclick="setMode('auth', event)">AUTH MODE</button>
+                </div>
+            </div>
+
+            <!-- User Selection Panel -->
+            <div class="panel">
+                <h2>USER ENROLLMENT</h2>
+                
+                <!-- NEW: Camera Selector -->
+                <div class="form-group" style="margin-bottom: 15px;">
+                    <label for="enrollCameraSelector">SELECT ENROLLMENT DEVICE:</label>
+                    <select id="enrollCameraSelector" class="form-control-select">
+                        <option value="">Loading cameras...</option>
+                    </select>
+                </div>
+
+                <div class="form-row">
+                    <button class="btn btn-info" onclick="loadUsers(event)">LOAD USERS</button>
+                    <button class="btn btn-success" onclick="showUserSelector()" id="selectUserBtn" disabled>SELECT USER</button>
+                </div>
+                <div id="userSelectorContainer" style="display: none; margin-top: 15px;">
+                    <div class="user-search-container">
+                        <input type="text" id="userSearch" placeholder="Search users..." style="width: 100%; padding: 8px; margin-bottom: 10px;">
+                    </div>
+                    <div class="user-list-container" id="userListContainer">
+                        <div class="loading-text">Loading users...</div>
+                    </div>
+                    <div class="form-row" style="margin-top: 10px;">
+                        <button class="btn btn-success" onclick="enrollSelectedUser(event)" id="enrollBtn" disabled>ENROLL SELECTED</button>
+                        <button class="btn" onclick="hideUserSelector()">CANCEL</button>
+                    </div>
+                </div>
+                <div class="status-box" id="userStatus">
+                    Click "LOAD USERS" to load users from local database
+                </div>
+            </div>
+
+            <!-- Statistics Panel -->
+            <div class="panel">
+                <h2>SYSTEM STATISTICS</h2>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="number" id="totalMembers">--</div>
+                        <div class="label">TOTAL USERS</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="number" id="activeMembers">--</div>
+                        <div class="label">ACTIVE</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="number" id="enrolledMembers">--</div>
+                        <div class="label">ENROLLED</div>
+                    </div>
+                    <!-- Combined System Status -->
+                    <div class="stat-box">
+                        <div class="number" id="systemStatus">--</div>
+                        <div class="label">SYSTEM</div>
+                    </div>
+                </div>
+
+                <!-- NEW: Camera Status List -->
+                <h3 style="font-size: 12px; color: #666; margin-top: 15px; margin-bottom: 5px; text-transform: uppercase; border-bottom: 1px solid #eee;">Connected Cameras</h3>
+                <div id="cameraListContainer" class="camera-list">
+                    <!-- Populated by JS -->
+                    <div class="camera-item">Loading cameras...</div>
+                </div>
+            </div>
+
+
+            <!-- System Control Panel -->
+            <div class="panel">
+                <h2>SYSTEM CONTROL</h2>
+                <div class="form-row">
+                    <button class="btn" onclick="loadStats(event)">UPDATE STATS</button>
+                    <a href="/config" class="btn" style="text-decoration: none; display: inline-block;">CONFIGURATION</a>
+                </div>
+                <div class="status-box" id="statusLog">
+                    SYSTEM READY - WAITING FOR INPUT...
+                </div>
+            </div>
+
+            <!-- Attendance Settings Panel -->
+            <div class="panel">
+                <h2>ATTENDANCE SETTINGS</h2>
+                <div class="stats-grid" style="grid-template-columns: repeat(2, 1fr);">
+                    <div class="stat-box">
+                        <div class="label">DEVICE TYPE</div>
+                        <div class="number" id="deviceType" style="font-size: 14px;">--</div>
+                        <!-- New: device role indicator -->
+                        <div class="label" id="deviceRoleLabel"
+                            style="font-size: 10px; margin-top: 4px; color: #666;">
+                            ROLE: --
+                        </div>    
+                    </div>
+                    <div class="stat-box">
+                        <div class="label">UNSYNCED</div>
+                        <div class="number" id="unsyncedCount">--</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="label">AUTO-CHECKOUT</div>
+                        <div class="number" id="autoCheckoutStatus" style="font-size: 14px;">--</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="label">SYNC INTERVAL</div>
+                        <div class="number" id="syncIntervalDisplay" style="font-size: 14px;">--</div>
+                    </div>
+                </div>
+                <div class="form-row" style="margin-top: 15px;">
+                    <button class="btn btn-primary" onclick="syncAttendance(event)">SYNC NOW</button>
+                    <button class="btn" onclick="showAttendanceSettings()">SETTINGS</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Logs Panel -->
+        <div class="panel" style="margin-top: 20px;">
+            <h2>SYSTEM LOGS (REAL-TIME)</h2>
+            <div class="logs-container" id="logsContainer">
+                <div class="log-entry">
+                    <span class="log-time">--:--:--</span>
+                    <span class="log-level INFO">INFO</span>
+                    <span class="log-message">System initializing...</span>
+                </div>
+            </div>
+            <div class="form-row" style="margin-top: 10px;">
+                <button class="btn" onclick="clearLogs()">CLEAR LOGS</button>
+                <button class="btn" onclick="refreshLogs(event)">REFRESH LOGS</button>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <!-- Attendance Settings Modal -->
+    <div id="attendanceSettingsModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>ATTENDANCE SETTINGS</h2>
+                <span class="close" onclick="closeAttendanceSettings()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="attendanceSettingsForm">
+                    <div class="form-group">
+                        <label for="deviceTypeInput">Device Type (Global Default)</label>
+                        <input type="text" id="deviceTypeInput" disabled>
+                        <small>Per-camera settings override this in config.py</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="autoCheckoutEnabled">Auto-Checkout</label>
+                        <select id="autoCheckoutEnabled">
+                            <option value="true">ENABLED</option>
+                            <option value="false">DISABLED</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="autoCheckoutTimeout">Auto-Checkout Timeout (hours)</label>
+                        <input type="number" id="autoCheckoutTimeout" min="1" step="0.5" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="syncIntervalInput">Sync Interval (hours)</label>
+                        <input type="number" id="syncIntervalInput" min="0.5" step="0.5" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="heartbeatInterval">Heartbeat Interval (minutes)</label>
+                        <input type="number" id="heartbeatInterval" min="1" step="1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Unsynced Records</label>
+                        <div class="status-value" id="unsyncedRecords">--</div>
+                    </div>
+
+                    <div class="form-row" style="margin-top: 20px;">
+                        <button type="submit" class="btn btn-primary">SAVE SETTINGS</button>
+                        <button type="button" class="btn" onclick="closeAttendanceSettings()">CANCEL</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/index.js"></script>
+</body>
+</html>
